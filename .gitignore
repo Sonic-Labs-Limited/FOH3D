@@ -1,0 +1,12 @@
+# Your own settings and passwords
+config.js
+secrets.h
+
+# Build output and editor files
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+build/
+.DS_Store
+Thumbs.db

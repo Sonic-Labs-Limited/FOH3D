@@ -1,0 +1,13 @@
+* text=auto
+
+# Linux needs these with Linux line endings, even when cloned on Windows
+*.sh text eol=lf
+*.py text eol=lf
+*.cmd text eol=crlf
+
+*.stl binary
+*.step -text
+*.woff2 binary
+*.png binary
+
+dashboard/foh3d.html linguist-generated=true
