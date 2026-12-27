@@ -4,7 +4,7 @@ Front of house for your 3D printer: a live, unattended screen for Klipper printe
 
 ![The FOH3D screen during a print](docs/screen.png)
 
-*Shown with the built-in simulator.*
+*A real print on the Ender-3 S1 Pro. The tent temperature and humidity panels appear once the sensor is connected.*
 
 - Live camera, and a 3D view of the print that builds up as it happens
 - Progress, layer, speed, flow, filament, cost and finish time
