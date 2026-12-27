@@ -2,13 +2,13 @@
 """FOH3D server. Needs only Python 3, no extra packages.
 
   python serve.py            then go to http://localhost:8074 on this computer
-  python serve.py --open     the same, and opens it in Chrome for you
+  python serve.py --open     the same, and opens it in your default browser
   python serve.py --lan      also let other devices on your network open it (e.g. on a Pi)
 
 It serves foh3d.html with your settings from config.js, and fetches the G-code file from the printer,
 which the printer will not let a web page read directly. It never sends commands.
 """
-import argparse, os, re, shutil, subprocess, threading, urllib.error, urllib.parse, urllib.request, webbrowser
+import argparse, os, re, shutil, threading, urllib.error, urllib.parse, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -89,12 +89,7 @@ URL = 'http://localhost:%d/' % A.port
 
 
 def show():
-    for base in ('ProgramFiles', 'ProgramFiles(x86)', 'LocalAppData'):
-        exe = os.path.join(os.environ.get(base, ''), 'Google', 'Chrome', 'Application', 'chrome.exe')
-        if os.path.isfile(exe):
-            subprocess.Popen([exe, '--new-window', URL])
-            return
-    webbrowser.open(URL)
+    webbrowser.open(URL)  # the default browser
 
 
 def running():

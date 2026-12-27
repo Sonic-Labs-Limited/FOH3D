@@ -21,7 +21,9 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.35 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;
-  display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--gap);padding:var(--gap)}
+  display:grid;grid-template-rows:auto minmax(0,1fr);padding:var(--gap)}
+/* fixed places, so anything a browser or extension adds to the page cannot push these around */
+body>header{grid-area:1/1;margin-bottom:var(--gap)}body>main{grid-area:2/1}
 h1,h2,p,dl,dd,ul{margin:0;padding:0}
 h1,h2,.num{font-family:var(--head)}
 h2{font-size:15px;font-weight:600;color:var(--ink2)}
@@ -83,7 +85,7 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:8px;m
 #ask a,#ask button{border:1px solid #3a5270;border-radius:8px;padding:8px 14px;color:var(--ink);text-decoration:none;background:var(--well)}
 #key{position:absolute;left:12px;top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--ink2);font-size:13px;pointer-events:none;z-index:1}
 #key span{display:flex;align-items:center;gap:6px}#key i{width:12px;height:4px;border-radius:2px}
-#lay{display:flex;align-items:center;gap:12px;padding:8px 12px;border-top:1px solid var(--line)}#lay span{color:var(--ink2);min-width:6em}#lay b{font-family:var(--head);font-size:20px;font-weight:600;min-width:2.6em;text-align:right}
+#lay{display:flex;align-items:center;gap:12px;padding:8px 12px;border-top:1px solid var(--line)}#lay span{color:var(--ink2);min-width:6em;white-space:nowrap}#lay b{font-family:var(--head);font-size:20px;font-weight:600;min-width:2.6em;text-align:right}
 #lay div{flex:1;height:14px;border-radius:4px;background:var(--well);overflow:hidden}#lay.on div{background:var(--next)}#lay i{display:block;height:100%;background:var(--now);transform-origin:left;transform:scaleX(0)}
 .scrub{display:flex;gap:10px;align-items:center;padding:6px 12px 8px}
 .scrub input{flex:1;min-width:0;accent-color:var(--teal)}

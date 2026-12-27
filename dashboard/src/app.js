@@ -5,7 +5,8 @@ const CONFIG={
   printerName:'3D printer', // shown when nothing is printing
   host:'klipper.local',     // printer address. Can also be given as ?host=1.2.3.4
   camera:'/webcam/?action=stream', // on the printer, or a full http:// address. Blank = look it up from Fluidd
-  cameraReload:30,          // seconds between camera reloads. 0 = never
+  cameraStream:false,       // false = newest picture each time, so it never falls behind. true = smoother video, but it lags on slow Wi-Fi
+  cameraReload:30,          // with cameraStream on, seconds between reloads. 0 = never
   bed:[220,220],            // mm
   filamentDiameter:1.75,    // mm, used for flow
   maxPreviewMB:80,
@@ -44,9 +45,9 @@ let subId=0,perm='';
 /* Explain a failed connection: preview window, browser permission, or printer off */
 const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
 function why(){
-  if(framed||!/^(file|http):$/.test(location.protocol))return'This preview cannot reach your printer. Download the file and open it in Chrome';
-  if(perm==='denied')return'Chrome is blocking local network access. Allow it in the site settings, left of the address, then reload';
-  if(perm==='prompt'&&ws&&ws.readyState===0)return'Waiting for permission. If Chrome asks about devices on your local network, choose Allow';
+  if(framed||!/^(file|http):$/.test(location.protocol))return'This preview cannot reach your printer. Download the file and open it in your browser';
+  if(perm==='denied')return'The browser is blocking local network access. Allow it in the site settings, left of the address, then reload';
+  if(perm==='prompt'&&ws&&ws.readyState===0)return'Waiting for permission. If the browser asks about devices on your local network, choose Allow';
   return'No answer from '+HOST+', retrying'}
 (async()=>{for(const name of['local-network','local-network-access'])try{const q=await navigator.permissions.query({name});perm=q.state;q.onchange=()=>{perm=q.state};break}catch(e){}})();
 function connect(){
@@ -320,7 +321,7 @@ function trouble(st,active){
 
 /* ---------- G-code view ---------- */
 function layerBar(f,n){const on=f!==null,pc=on?Math.max(0,Math.min(100,Math.floor(f*100+1e-6))):0,e=$('lay').children[1];
-  $('lay').className=on?'on':'';set('layN',on?'Layer '+n:'This layer');set('layP',on?pc+'%':'--');
+  $('lay').className=on?'on':'';set('layN',on?'Layer '+n+' of '+(meta&&meta.layer_count||job.layers.length):'This layer');set('layP',on?pc+'%':'--');
   e.setAttribute('aria-valuenow',pc);e.firstChild.style.transform='scaleX('+(on?Math.max(0,Math.min(1,f)):0)+')'}
 const cv=document.querySelector('#cv canvas'),cx=cv.getContext('2d'),bk=document.createElement('canvas'),bx=bk.getContext('2d');
 let three=true,follow=true,yaw=-.6,tilt=.95,bkKey='',bkJob=null,moving=false,dot=null,spin=CONFIG.spinSeconds>0,lastDraw=0,lastDrag=0,budget=60000,colour=0,rep0=Date.now();
@@ -503,21 +504,35 @@ async function startCam(){
   clear();msg.textContent='Connecting to the camera';
   const c=await findCam();if(!live())return;set('camName',camLabel=c.name||'Camera');
   const ty=c.type.toLowerCase(),tag=/iframe|webrtc|go2rtc|mediamtx/.test(ty)?'iframe':/ipstream|ipcamera|video|hls/.test(ty)?'video':'img';
-  // try the stream, then still pictures one after another, then the usual default address
-  const tries=[];if(c.stream)tries.push([tag,abs(c.stream)]);if(c.snap)tries.push(['snap',abs(c.snap)]);
-  if(!CAM)tries.push(['img',abs('/webcam/?action=stream')]);
-  if(!CAM||CAM.includes('action=stream'))tries.push(['snap',abs((CAM||'/webcam/?action=stream').replace('action=stream','action=snapshot'))]);
+  // newest pictures one after another, or the stream. Whichever comes second is the fallback
+  const tries=[],pics=[],vids=[],shot=u=>u.replace('action=stream','action=snapshot');
+  if(c.snap)pics.push(['snap',abs(c.snap)]);
+  if(c.stream&&/action=snapshot/.test(c.stream))pics.push(['snap',abs(c.stream)]);
+  else if(c.stream){vids.push([tag,abs(c.stream)]);if(tag==='img'&&/action=stream/.test(c.stream))pics.push(['snap',abs(shot(c.stream))])}
+  if(!CAM){vids.push(['img',abs('/webcam/?action=stream')]);pics.push(['snap',abs('/webcam/?action=snapshot')])}
+  tries.push(...(CONFIG.cameraStream||tag!=='img'?[...vids,...pics]:[...pics,...vids]));
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)),name=t=>{camLabel=(c.name||'Camera')+t;if($('still').hidden)set('camName',camLabel)};
   const fresh=u=>{const x=new URL(u);x.searchParams.set('_',Date.now());return x.href};
   for(const[kind,src]of tries){
     if(!/^https?:/.test(src))continue;
-    const el=document.createElement(kind==='snap'?'img':kind);
-    const tf=[];if(+c.rot)tf.push('rotate('+(+c.rot)+'deg)');if(c.fx)tf.push('scaleX(-1)');if(c.fy)tf.push('scaleY(-1)');el.style.transform=tf.join(' ');
+    const tf=[];if(+c.rot)tf.push('rotate('+(+c.rot)+'deg)');if(c.fx)tf.push('scaleX(-1)');if(c.fy)tf.push('scaleY(-1)');
+    if(kind==='snap'){ // ask for the next picture only once this one has arrived, so a slow link means fewer pictures and not older ones
+      let cur=null;
+      while(live()){
+        const n=new Image();n.alt='Live view of the printer';n.style.transform=tf.join(' ');n.src=fresh(src);
+        const ok=await Promise.race([n.decode().then(()=>true,()=>false),wait(8000)]);
+        if(!live()||!ok)n.removeAttribute('src');
+        if(!live())return;
+        if(ok){v.insertBefore(n,$('still'));if(cur)cur.remove();else msg.textContent='';cur=n;name('');await wait(100)}
+        else if(cur){name(': not responding, showing the last picture');await wait(1000)}
+        else break}
+      continue}
+    const el=document.createElement(kind);el.style.transform=tf.join(' ');
     if(kind==='video')el.muted=el.autoplay=el.playsInline=true;
     if(el.tagName==='IMG')el.alt='Live view of the printer';
-    let dead=false,loaded=false,fails=0;
-    el.onload=()=>{loaded=true;fails=0;if(kind==='snap'&&live())setTimeout(()=>{if(live()&&!dead)el.src=fresh(src)},150)};
-    el.onerror=()=>{if(kind==='snap'&&loaded&&++fails<5)setTimeout(()=>{if(live()&&!dead)el.src=fresh(src)},1000);else dead=true};
-    el.src=kind==='img'||kind==='snap'?fresh(src):src;v.insertBefore(el,$('still'));
+    let dead=false,loaded=false;
+    el.onload=()=>loaded=true;el.onerror=()=>dead=true;
+    el.src=kind==='img'?fresh(src):src;v.insertBefore(el,$('still'));
     const t0=Date.now();let up=false,cur=el,last=t0;
     while(live()&&!dead){
       if(!up&&(el.naturalWidth>0||el.videoWidth>0||(kind==='iframe'&&loaded))){up=true;msg.textContent=''}

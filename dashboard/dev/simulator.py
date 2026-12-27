@@ -4,7 +4,8 @@
   python ../serve.py --printer 127.0.0.1:8899
   then open http://localhost:8074/?host=127.0.0.1:8899&tent=http://127.0.0.1:8899/tent
 
-Change what it is doing at http://127.0.0.1:8899/ctl, for example ?p=0.5 (progress), ?st=paused, ?fil=0 (filament out), ?tt=48 (tent C)
+Change what it is doing at http://127.0.0.1:8899/ctl, for example ?p=0.5 (progress), ?st=paused, ?fil=0 (filament out), ?tt=48 (tent C),
+?cam=0 (camera off, 2 = hangs, 3 = stream only)
 """
 import asyncio,io,math,time,json,random
 from aiohttp import web
@@ -41,7 +42,7 @@ for k,(n,G,s) in FILES.items():
         a.append((p,x,y,z));p+=len(l)+1
     IDX[k]=a
 import bisect
-c={"f":"small.gcode","st":"printing","p":.4,"rate":0.0008,"bed":65.2,"noz":220,"nt":220,"bt":65,"fil":1,"hist":"completed","t0":time.time(),"down":0,"tt":31.4,"th":38.0,"tok":1}
+c={"f":"small.gcode","st":"printing","p":.4,"rate":0.0008,"bed":65.2,"noz":220,"nt":220,"bt":65,"fil":1,"hist":"completed","t0":time.time(),"down":0,"tt":31.4,"th":38.0,"tok":1,"cam":1,"shots":0}
 def frac():return min(.9999,c["p"]+(time.time()-c["t0"])*c["rate"])
 def st():
     a=c["st"];act=a in("printing","paused","complete","error");n,G,s=FILES[c["f"]];f=frac() if act else 0
@@ -95,6 +96,11 @@ async def tent(r):
     return web.json_response({"ok":True,"temperature":c["tt"],"humidity":c["th"],"every":5,"temperatures":[round(22+(c["tt"]-22)*min(1,i/90)+math.sin(i/6)*.2,1) for i in range(120)],"humidities":[round(52-(52-c["th"])*min(1,i/90)+math.sin(i/9)*.5,1) for i in range(120)]},headers=C)
 @R.get("/webcam/")
 async def wc(r):
+    if c["cam"]==0:raise web.HTTPServiceUnavailable()
+    if c["cam"]==2:await asyncio.sleep(60)
+    if r.query.get("action")=="snapshot":
+        if c["cam"]==3:raise web.HTTPNotFound()
+        await asyncio.sleep(.35);q=im.copy();ImageDraw.Draw(q).text((40,70),time.strftime("%H:%M:%S"),fill="white");o=io.BytesIO();q.save(o,"JPEG");c["shots"]+=1;return web.Response(body=o.getvalue(),content_type="image/jpeg")
     x=web.StreamResponse(headers={"Content-Type":"multipart/x-mixed-replace;boundary=b"});await x.prepare(r)
     try:
         while 1:await x.write(b"--b\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n"%len(B)+B+b"\r\n");await asyncio.sleep(.3)
