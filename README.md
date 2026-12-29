@@ -23,7 +23,7 @@ Built for a Creality Ender-3 S1 Pro with a Sonic Pad. It should work with other 
 | `dashboard/` | The screen itself and the small server that runs it |
 | `dashboard/src/` | The source for the page. Edit here, then run `build.py` |
 | `dashboard/dev/` | A pretend printer for testing |
-| `pi/` | Sets up a Raspberry Pi as a full-screen display |
+| `pi/` | Sets up a Raspberry Pi, or an SD card for one, as a full-screen display |
 | `tent-sensor/` | ESP32 temperature and humidity sensor: firmware and 3D-printed case |
 
 ## Run it on a PC
@@ -38,7 +38,21 @@ Do not make it reachable from the internet. It has no login.
 
 ## Run it on a Raspberry Pi
 
-Use Raspberry Pi OS Lite, ideally on a Pi with 2 GB of memory or more. Copy the whole folder over, including your `config.js` (a `git clone` will not bring it), then:
+Use Raspberry Pi OS Lite, ideally on a Pi with 2 GB of memory or more. It has been tested on a Pi 4 B.
+
+### A new SD card
+
+The Pi installs everything by itself the first time it starts. Set up `dashboard/config.js` first, as above.
+
+1. Use Raspberry Pi Imager to write **Raspberry Pi OS Lite (64-bit)** to the card, without any custom settings.
+2. In `pi/`, run `python prepare-card.py D:`, using the letter of the card's `bootfs` drive. It asks for a login password for the Pi.
+3. Put the card in the Pi, connect the screen, and switch it on. It needs the internet, and restarts into FOH3D when it is done.
+
+The Wi-Fi password is stored on the card in readable form, so look after it. The language, keyboard, time zone and Wi-Fi country are set for the UK in `prepare-card.py`.
+
+### A Pi that is already set up
+
+Copy the whole folder over, including your `config.js` (a `git clone` will not bring it), then:
 
 ```
 cd FOH3D/pi
@@ -47,6 +61,10 @@ sudo reboot
 ```
 
 Run `setup.sh` again after any update.
+
+### Try it without a printer
+
+`dashboard/dev/pi-demo.ps1` shows the pretend printer on the Pi's screen. The instructions are at the top of the file.
 
 ## Tent sensor
 
