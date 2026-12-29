@@ -4,13 +4,13 @@ Runs on a D1 Mini ESP32 with an SHT41 sensor and serves the readings at `http://
 
 ## Wiring
 
-| Sensor pin | ESP32 pin |
-|---|---|
-| VIN | 3V3 (not 5V) |
-| GND | GND |
-| SDA | IO21 |
-| SCL | IO22 |
-| 3Vo | not connected |
+| Sensor pin | ESP32 pin | Wire |
+|---|---|---|
+| VIN | 3V3 (not 5V) | Red |
+| GND | GND | Black |
+| SDA | IO21 | Blue |
+| SCL | IO22 | Yellow |
+| 3Vo | not connected | None |
 
 ## First upload
 

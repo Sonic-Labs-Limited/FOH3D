@@ -17,7 +17,7 @@
 
 static const char* const kVersion = "1.0.0";
 static const char* const kHostName = "printer-tent";
-static constexpr float TEMP_OFFSET = 0.0f;  // added to every temperature, for calibration
+static constexpr float TEMP_OFFSET = -1.7f;  // added to every temperature, for calibration
 
 static constexpr int kSda = 21, kScl = 22;
 static constexpr int kFailuresBeforeBusRestart = 3;
